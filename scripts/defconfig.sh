@@ -74,6 +74,7 @@ REQUIRED_PKGS=(
   luci-app-samba4
   samba4-server
   squashfs-tools-unsquashfs
+  luci-i18n-base-zh_Hans
 )
 MISSING=""
 for p in "${REQUIRED_PKGS[@]}"; do

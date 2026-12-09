@@ -175,12 +175,12 @@ fi
 
 echo "🎉 diy-part2.sh 完成 (author=$FW_AUTHOR)"
 
-# 4. 默认中文界面 + 无 root 密码
+# 4. 默认中文界面（zh_Hans） + 无 root 密码
 #    uci-defaults 按文件名字典序执行，用 zz- 前缀保证排在 luci-base 自带脚本之后
 cat > files/etc/uci-defaults/zz-luci-zh-cn <<'EOF'
 #!/bin/sh
 # 默认界面语言：简体中文
-uci -q set luci.main.lang='zh_cn'
+uci -q set luci.main.lang='zh_Hans'
 uci -q commit luci
 exit 0
 EOF
