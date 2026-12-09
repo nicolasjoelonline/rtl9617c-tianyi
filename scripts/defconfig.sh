@@ -65,7 +65,7 @@ REQUIRED_PKGS=(
   luci-app-rtl9617c-fxs
   luci-app-fttr
   openwrt-fttr
-  rtl9617c-wfo
+    rtl9617c-wfo-firmware
 )
 MISSING=""
 for p in "${REQUIRED_PKGS[@]}"; do
