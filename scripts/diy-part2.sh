@@ -174,3 +174,24 @@ if [ -f "$OSREL_TPL" ]; then
 fi
 
 echo "🎉 diy-part2.sh 完成 (author=$FW_AUTHOR)"
+
+# 4. 默认中文界面 + 无 root 密码
+#    uci-defaults 按文件名字典序执行，用 zz- 前缀保证排在 luci-base 自带脚本之后
+cat > files/etc/uci-defaults/zz-luci-zh-cn <<'EOF'
+#!/bin/sh
+# 默认界面语言：简体中文
+uci -q set luci.main.lang='zh_cn'
+uci -q commit luci
+exit 0
+EOF
+chmod +x files/etc/uci-defaults/zz-luci-zh-cn
+echo "✅ uci-defaults 默认中文已写入"
+
+cat > files/etc/uci-defaults/zz-root-nopassword <<'EOF'
+#!/bin/sh
+# 无密码：清空 root 密码，刷完直接进 LuCI / SSH 免密
+passwd -d root >/dev/null 2>&1 || true
+exit 0
+EOF
+chmod +x files/etc/uci-defaults/zz-root-nopassword
+echo "✅ uci-defaults 无 root 密码已写入"

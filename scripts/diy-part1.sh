@@ -120,3 +120,31 @@ else
   echo "::warning::未找到 $KP_DIR，跳过 ESMT SPI-NAND 补丁"
 fi
 
+
+# ---- nikki（mihomo 内核 + LuCI 界面，多包子目录结构，整仓作为 feed）----
+NIKKI_DIR="$PKG_DIR/nikki-feed"
+if [ ! -d "$NIKKI_DIR/luci-app-nikki" ]; then
+  rm -rf "$NIKKI_DIR"
+  if git clone --depth 1 -b main https://github.com/nikkinikki-org/OpenWrt-nikki.git "$NIKKI_DIR" >/dev/null 2>&1; then
+    echo "✅ nikki feed -> $NIKKI_DIR"
+  else
+    echo "::warning::nikki 拉取失败，跳过"
+  fi
+else
+  echo "跳过 nikki：已存在"
+fi
+
+# ---- Lucky（内网穿透/反代/DDNS，多包子目录结构，整仓作为 feed）----
+LUCKY_DIR="$PKG_DIR/lucky-feed"
+if [ ! -d "$LUCKY_DIR/luci-app-lucky" ]; then
+  rm -rf "$LUCKY_DIR"
+  if git clone --depth 1 -b main https://github.com/gdy666/luci-app-lucky.git "$LUCKY_DIR" >/dev/null 2>&1; then
+    echo "✅ lucky feed -> $LUCKY_DIR"
+  else
+    echo "::warning::Lucky 拉取失败，跳过"
+  fi
+else
+  echo "跳过 Lucky：已存在"
+fi
+
+echo "diy-part1.sh 追加部分完成（nikki / lucky）"

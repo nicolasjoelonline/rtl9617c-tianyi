@@ -65,7 +65,15 @@ REQUIRED_PKGS=(
   luci-app-rtl9617c-fxs
   luci-app-fttr
   openwrt-fttr
-    rtl9617c-wfo-firmware
+  rtl9617c-wfo-firmware
+  luci-app-nikki
+  luci-app-upnp
+  luci-app-autoreboot
+  umdns
+  luci-app-lucky
+  luci-app-samba4
+  samba4-server
+  squashfs-tools-unsquashfs
 )
 MISSING=""
 for p in "${REQUIRED_PKGS[@]}"; do
