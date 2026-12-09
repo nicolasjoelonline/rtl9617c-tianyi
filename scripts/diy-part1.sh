@@ -86,3 +86,37 @@ else
 fi
 
 echo "diy-part1.sh 完成（passwall / openclash 界面 + QModem feed）"
+# ================================================
+# 内核补丁：ESMT 2Gbit SPI-NAND（JEDEC ID 8c a1）
+# 部分批次天邑 TYFZA1 用 ESMT 2Gbit 颗粒（2K 页 / 128B OOB / 128K 块 / 2048 块），
+# 其 ID 0x8c 0xa1 不在 linux-6.18 的 drivers/mtd/nand/spi/esmt.c 器件表内：
+# spi-nand probe 返回 -EOPNOTSUPP -> 无 MTD/UBI -> 内核 VFS panic 无限重启。
+# 注入后该颗粒按 F50D2G41KA 同规格（MEMORG + 8bit/512B ECC）注册。
+# ================================================
+KP_DIR="target/linux/rtl9617c/patches-6.18"
+if [ -d "$KP_DIR" ]; then
+  cat > "$KP_DIR/403-mtd-spinand-esmt-8ca1.patch" <<'PATCH_EOF'
+--- a/drivers/mtd/nand/spi/esmt.c
++++ b/drivers/mtd/nand/spi/esmt.c
+@@ -187,6 +187,15 @@
+ 
+ 
+ static const struct spinand_info esmt_8c_spinand_table[] = {
++	SPINAND_INFO("F50D2G41LB",
++		     SPINAND_ID(SPINAND_READID_METHOD_OPCODE_ADDR, 0xa1),
++		     NAND_MEMORG(1, 2048, 128, 64, 2048, 40, 1, 1, 1),
++		     NAND_ECCREQ(8, 512),
++		     SPINAND_INFO_OP_VARIANTS(&read_cache_variants,
++					      &write_cache_variants,
++					      &update_cache_variants),
++		     0,
++		     SPINAND_ECCINFO(&f50l1g41lb_ooblayout, NULL)),
+ 	SPINAND_INFO("F50L1G41LC",
+ 		     SPINAND_ID(SPINAND_READID_METHOD_OPCODE_ADDR, 0x2C),
+ 		     NAND_MEMORG(1, 2048, 64, 64, 1024, 20, 1, 1, 1),
+PATCH_EOF
+  echo "✅ 已注入 403-mtd-spinand-esmt-8ca1.patch（ESMT 8c a1 2Gbit SPI-NAND）"
+else
+  echo "::warning::未找到 $KP_DIR，跳过 ESMT SPI-NAND 补丁"
+fi
+
