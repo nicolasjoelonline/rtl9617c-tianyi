@@ -54,3 +54,27 @@ grep -q '^CONFIG_PACKAGE_luci-app-passwall=y' .config || \
   echo "::warning::luci-app-passwall 界面未启用"
 grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config || \
   echo "::warning::luci-app-openclash 界面未启用"
+# ---- RTL9617C 全栈界面包校验 ----
+# 这些包决定后台有没有 ONU / PE / 硬件流控 / FTTR 菜单。
+# feed 未装好或包名变更时，defconfig 会把对应 CONFIG 静默丢弃，
+# 编出来的固件就是“只有驱动没有界面”，所以这里直接判失败。
+REQUIRED_PKGS=(
+  luci-app-rtl9617c-pon
+  luci-app-rtl9617c-pe
+  luci-app-rtl9617c-qos-v2
+  luci-app-rtl9617c-fxs
+  luci-app-fttr
+  openwrt-fttr
+  rtl9617c-wfo
+)
+MISSING=""
+for p in "${REQUIRED_PKGS[@]}"; do
+  if ! grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
+    MISSING="${MISSING} ${p}"
+  fi
+done
+if [ -n "${MISSING}" ]; then
+  echo "::error::以下全栈包未进入 .config（feed 未安装或包名已变更）:${MISSING}"
+  exit 1
+fi
+echo "RTL9617C 全栈包校验通过（ONU / PE / QoS v2 / FTTR / FXS）"
