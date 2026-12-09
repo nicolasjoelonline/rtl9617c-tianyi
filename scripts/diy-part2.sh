@@ -180,7 +180,8 @@ echo "🎉 diy-part2.sh 完成 (author=$FW_AUTHOR)"
 cat > files/etc/uci-defaults/zz-luci-zh-cn <<'EOF'
 #!/bin/sh
 # 默认界面语言：简体中文
-uci -q set luci.main.lang='zh_Hans'
+uci -q set luci.main.lang='zh_cn'
+uci -q set luci.languages.zh_cn='简体中文 (Simplified Chinese)'
 uci -q commit luci
 exit 0
 EOF
