@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Run make defconfig once, then verify target/subtarget/profile selection
-# and that proxy plugin cores are NOT selected (user downloads them himself).
+# and that the requested plugin set really landed in the final .config.
 set -euo pipefail
 
 SRC="${1:-$(pwd)}"
@@ -22,43 +22,42 @@ fi
 
 echo "配置校验通过: $(grep '^CONFIG_TARGET_rtl9617c_generic_DEVICE_.*=y' .config)"
 
-# ---- 代理核心检查：这些不该被编进固件，体积大头 ----
-# luci-app-openclash 只装界面，clash 核心本来就不在固件里
-# passwall 的 INCLUDE_* 若被打开会带入 xray/sing-box 等核心，这里强制校验
-CORE_SYMS=(
-  "PACKAGE_luci-app-passwall_INCLUDE_SingBox"
-  "PACKAGE_luci-app-passwall_INCLUDE_Shadowsocks_Rust_Client"
-  "PACKAGE_luci-app-passwall_INCLUDE_ShadowsocksR_Libev_Client"
-  "PACKAGE_luci-app-passwall_INCLUDE_V2ray_Plugin"
-  "PACKAGE_luci-app-passwall_INCLUDE_Simple_Obfs"
-  "PACKAGE_luci-app-passwall_INCLUDE_Geoview"
-  "PACKAGE_luci-app-passwall_INCLUDE_SmartDNS"
-  "PACKAGE_luci-app-passwall_INCLUDE_Haproxy"
-)
-BAD=""
-for s in "${CORE_SYMS[@]}"; do
-  if grep -q "^CONFIG_${s}=y" .config; then
-    BAD="${BAD} ${s}"
+# ---- 代理：HomeProxy 界面 + sing-box 核心必须一起进固件 ----
+grep -q '^CONFIG_PACKAGE_luci-app-homeproxy=y' .config && \
+  echo "HomeProxy 界面校验通过" || \
+  echo "::warning::luci-app-homeproxy 未启用（检查 luci feed）"
+grep -q '^CONFIG_PACKAGE_sing-box=y' .config && \
+  echo "sing-box 核心校验通过" || \
+  echo "::warning::sing-box 核心未启用（HomeProxy 无法启动）"
+grep -q '^CONFIG_PACKAGE_kmod-nft-tproxy=y' .config || \
+  echo "::warning::kmod-nft-tproxy 未启用（HomeProxy 透明代理不可用）"
+grep -q '^CONFIG_PACKAGE_ucode-mod-digest=y' .config || \
+  echo "::warning::ucode-mod-digest 未启用（HomeProxy 规则功能异常）"
+
+# 已移除的代理方案：若又被选中说明配置回退
+for p in luci-app-passwall luci-app-openclash xray-core luci-app-nikki mihomo-meta; do
+  if grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
+    echo "::warning::${p} 仍被选中（应已移除）"
   fi
 done
-if [ -n "$BAD" ]; then
-  echo "::warning::以下 PassWall 核心被意外选中（会增大固件）:${BAD}"
-  echo "::warning::如需精简，请确认 configs/common.config 中对应 INCLUDE_*=n"
-fi
-# PassWall 内置 Xray：必须有 xray-core 且 xray 可执行文件随之安装
-grep -q '^CONFIG_PACKAGE_xray-core=y' .config || \
-  echo "::warning::xray-core 未启用（PassWall 的 Xray 核心缺失）"
-grep -q '^CONFIG_PACKAGE_luci-app-passwall_INCLUDE_Xray=y' .config && \
-  echo "PassWall 内置 Xray 校验通过：xray-core 已启用" || \
-  echo "::warning::luci-app-passwall_INCLUDE_Xray 未启用"
+
+# ---- DDNS：标准 ddns-scripts ----
+for p in luci-app-ddns ddns-scripts; do
+  grep -q "^CONFIG_PACKAGE_${p}=y" .config || \
+    echo "::warning::${p} 未启用（检查 feed 索引与包名）"
+done
+# ddns-go / ddnsto 已移除：若仍被选中说明配置回退
+for p in luci-app-ddns-go ddns-go luci-app-ddnsto ddnsto; do
+  if grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
+    echo "::warning::${p} 仍被选中（应已移除）"
+  fi
+done
 
 # 天邑专用：FTTR 面板
 grep -q "^CONFIG_PACKAGE_luci-app-fttr=y" .config || \
   echo "::warning::luci-app-fttr 未启用"
 
-# 确认 RTL9617C 专用界面插件 + FXS 底层依赖已在 defconfig 展开后的 .config 中
-# 注意：这里检查的是 make defconfig 之后真实生效的 .config，不是我们写入的那几行，
-# 因此任何因依赖不满足被 defconfig 踢掉的包都会在这里暴露。
+# RTL9617C 专用界面插件 + FXS 底层依赖（检查 defconfig 展开后的真实 .config）
 for p in luci-app-rtl9617c-pe luci-app-rtl9617c-pon luci-app-rtl9617c-fxs \
          kmod-rtl9617c-fxs rtl9617c-fxs-tools kmod-sound-core; do
   grep -q "^CONFIG_PACKAGE_${p}=y" .config || \
@@ -80,17 +79,31 @@ done
 grep -q "^CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2_WITH_DPI=y" .config || \
   echo "::warning::QoS DPI 引擎未启用"
 
-# 确认 ddns-go / ddnsto 已启用
-for p in luci-app-ddns-go luci-app-ddnsto ddnsto; do
+# ============================================================
+# 2026-12-19 本轮插件清单校验（缺失只告警，不 fail）
+# ============================================================
+for p in zerotier luci-app-zerotier \
+         luci-app-upnp \
+         xupnpd luci-app-xupnpd \
+         arpbind luci-app-arpbind \
+         msd_lite luci-app-msd_lite \
+         luci-app-ksmbd ksmbd-server \
+         luci-app-vsftpd vsftpd \
+         luci-app-diskman luci-app-filetransfer \
+         luci-app-usb-printer p910nd \
+         vlmcsd luci-app-vlmcsd \
+         uugamebooster luci-app-uugamebooster \
+         kmod-usb-storage kmod-fs-ext4 block-mount; do
   grep -q "^CONFIG_PACKAGE_${p}=y" .config || \
-    echo "::warning::${p} 未启用（检查源码源/包名是否正确）"
+    echo "::warning::${p} 未启用（检查包名或 feed 是否索引）"
 done
 
-# 确认两个界面包本身已启用
-grep -q '^CONFIG_PACKAGE_luci-app-passwall=y' .config || \
-  echo "::warning::luci-app-passwall 界面未启用"
-grep -q '^CONFIG_PACKAGE_luci-app-openclash=y' .config || \
-  echo "::warning::luci-app-openclash 界面未启用"
+# samba4 已由 ksmbd 取代：若仍被选中说明配置回退
+for p in luci-app-samba4 samba4-server; do
+  if grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
+    echo "::warning::${p} 仍被选中（SMB 已改用 ksmbd，绑 445 会冲突）"
+  fi
+done
 
 # 确认 autocore（概览页 CPU 频率/温度）已启用
 grep -q '^CONFIG_PACKAGE_autocore=y' .config || \
