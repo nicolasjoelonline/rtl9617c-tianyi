@@ -70,6 +70,33 @@ done <<EOF
 $PLUGINS
 EOF
 
+# ---- luci-app-UUGameAcc（网易 UU 加速器）：从 kenzok8/small-package 稀疏拉单包 ----
+# 该仓库极大（1000+ 个包、含预编译二进制），只用 sparse-checkout 取一个目录
+UU_DIR="$PKG_DIR/luci-app-UUGameAcc"
+if [ ! -f "$UU_DIR/Makefile" ]; then
+  rm -rf "$UU_DIR"
+  TMPUU="$(mktemp -d)/uu"
+  if git clone --depth 1 --filter=blob:none --sparse -b main \
+       https://github.com/kenzok8/small-package.git "$TMPUU" >/dev/null 2>&1 \
+     && ( cd "$TMPUU" && git sparse-checkout set luci-app-UUGameAcc >/dev/null 2>&1 ); then
+    if [ -f "$TMPUU/luci-app-UUGameAcc/Makefile" ]; then
+      cp -r "$TMPUU/luci-app-UUGameAcc" "$UU_DIR"
+      # (1) 原包 postinst 用 $(uname -m) 选二进制，构建机上会取到 x86_64，
+      #     这里直接写死目标架构 aarch64
+      sed -i 's/\$(uname -m)/aarch64/' "$UU_DIR/root/files/uuplugin.sh"
+      # (2) 原包没声明 host 构建依赖，po2lmo 可能尚未生成，补一条
+      grep -q 'PKG_BUILD_DEPENDS:=' "$UU_DIR/Makefile" || \
+        sed -i '/^PKG_MAINTAINER/a PKG_BUILD_DEPENDS:=luci-base/host' "$UU_DIR/Makefile"
+      echo "✅ luci-app-UUGameAcc -> $UU_DIR（架构已写死 aarch64）"
+    else
+      echo "::warning::UUGameAcc 稀疏拉取后未见 Makefile，跳过"
+    fi
+  else
+    echo "::warning::UUGameAcc 拉取失败，跳过"
+  fi
+else
+  echo "跳过 UUGameAcc：已存在"
+fi
 # ---- QModem：整个仓库作为 feed 拉取（多包子目录结构）----
 QMODEM_DIR="$PKG_DIR/qmodem-feed"
 if [ ! -d "$QMODEM_DIR/application/qmodem" ]; then
@@ -100,4 +127,4 @@ else
   echo "::warning::未找到 $RUST_MK，跳过 rust 修复"
 fi
 
-echo "diy-part1.sh 完成（无第三方代理插件；仅 QModem + rust 修复）"
+echo "diy-part1.sh 完成（UUGameAcc + QModem + rust 修复）"
