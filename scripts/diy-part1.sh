@@ -1,15 +1,15 @@
 #!/bin/bash
 # ================================================
-# diy-part1.sh —— 拉取可选 LuCI 插件到 package/custom
+# diy-part1.sh —— 拉取可选包源码到 package/custom
 # 运行目录：上游源码根目录；时机：feeds install 之后、加载 .config 之前
 #
-# 本仓库固定拉取：
-#   luci-app-passwall  —— 只装 LuCI 界面，代理核心由用户自行下载
-#   luci-app-openclash —— 只装 LuCI 界面，clash 核心由用户自行下载
+# 2026-12-19 起：PassWall / OpenClash 已整体移除，不再从第三方仓库拉界面；
+# HomeProxy、sing-box、zerotier、ksmbd、vsftpd 等都来自上游官方
+# packages / luci feed，无需额外 src-git，也不需要本地 feed。
 #
-# ⚠ 拉进 package/custom 只是让包可被索引；还需要
-#   CONFIG_PACKAGE_<包名>=y 写进 configs/common.config 才会真正编译。
-#   PassWall 的核心开关在 common.config 里显式设为 n（见该文件说明）。
+# 本脚本现在只做两件事：
+#   1) QModem 多包仓库整仓拉取（application/qmodem 子目录结构，需本地 feed 索引）
+#   2) 修正 rust Makefile 的 LLVM CI 下载参数（上游 commit 的 CI 产物已 404）
 # ================================================
 
 set -u
@@ -17,10 +17,8 @@ set -u
 PKG_DIR="package/custom"
 mkdir -p "$PKG_DIR"
 
-# name|repo|branch|subdir(可空)
+# ---- 第三方插件列表（当前为空：代理只用官方 feed 的 HomeProxy）----
 PLUGINS="
-luci-app-passwall|https://github.com/Openwrt-Passwall/openwrt-passwall|main|luci-app-passwall
-luci-app-openclash|https://github.com/vernesong/OpenClash|master|luci-app-openclash
 "
 
 clone() {
@@ -72,11 +70,6 @@ done <<EOF
 $PLUGINS
 EOF
 
-# ---- ddnsto：已改用官方 feeds（linkease/nas-packages + nas-packages-luci）----
-# 见 .github/workflows/build.yml 的 Update & install feeds 步骤。
-# 旧 linkease/ddnsto-openwrt 已停止维护（0.3.x 二进制不可用、界面英文且缺少
-# 新功能），不再从该仓库拉取，也不再改写二进制版本/下载源。
-
 # ---- QModem：整个仓库作为 feed 拉取（多包子目录结构）----
 QMODEM_DIR="$PKG_DIR/qmodem-feed"
 if [ ! -d "$QMODEM_DIR/application/qmodem" ]; then
@@ -107,4 +100,4 @@ else
   echo "::warning::未找到 $RUST_MK，跳过 rust 修复"
 fi
 
-echo "diy-part1.sh 完成（passwall / openclash 界面 + QModem + rust 修复）"
+echo "diy-part1.sh 完成（无第三方代理插件；仅 QModem + rust 修复）"
