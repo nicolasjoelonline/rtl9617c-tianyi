@@ -110,7 +110,7 @@ grep -q '^CONFIG_PACKAGE_autocore=y' .config || \
 # 已判定不存在/不需要的包：若又被选中说明配置回退
 for p in luci-app-usb-printer p910nd kmod-usb-printer arpbind luci-app-xupnpd \
          luci-app-umdns uugamebooster luci-app-uugamebooster luci-app-filetransfer wol \
-         luci-app-UUGameAcc kmod-tun; do
+         luci-app-UUGameAcc; do
   if grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
     echo "::warning::${p} 仍被选中（该包不存在或本轮已移除）"
   fi
