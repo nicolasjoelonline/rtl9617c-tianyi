@@ -93,7 +93,8 @@ for p in zerotier luci-app-zerotier \
          luci-app-usb-printer p910nd \
          vlmcsd luci-app-vlmcsd \
          uugamebooster luci-app-uugamebooster \
-         kmod-usb-storage kmod-fs-ext4 block-mount; do
+         kmod-usb-storage kmod-fs-ext4 block-mount \
+         luci-app-autoreboot umdns luci-app-umdns wol luci-app-wol; do
   grep -q "^CONFIG_PACKAGE_${p}=y" .config || \
     echo "::warning::${p} 未启用（检查包名或 feed 是否索引）"
 done
