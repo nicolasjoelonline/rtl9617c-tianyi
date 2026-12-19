@@ -84,17 +84,16 @@ grep -q "^CONFIG_PACKAGE_luci-app-rtl9617c-qos-v2_WITH_DPI=y" .config || \
 # ============================================================
 for p in zerotier luci-app-zerotier \
          luci-app-upnp \
-         xupnpd luci-app-xupnpd \
-         arpbind luci-app-arpbind \
+         xupnpd \
+         luci-app-arpbind \
          msd_lite luci-app-msd_lite \
          luci-app-ksmbd ksmbd-server \
          luci-app-vsftpd vsftpd \
-         luci-app-diskman luci-app-filetransfer \
-         luci-app-usb-printer p910nd \
+         luci-app-diskman luci-app-filebrowser filebrowser \
          vlmcsd luci-app-vlmcsd \
-         uugamebooster luci-app-uugamebooster \
+         luci-app-UUGameAcc kmod-tun \
          kmod-usb-storage kmod-fs-ext4 block-mount \
-         luci-app-autoreboot umdns luci-app-umdns wol luci-app-wol; do
+         luci-app-autoreboot umdns etherwake luci-app-wol; do
   grep -q "^CONFIG_PACKAGE_${p}=y" .config || \
     echo "::warning::${p} 未启用（检查包名或 feed 是否索引）"
 done
@@ -109,3 +108,10 @@ done
 # 确认 autocore（概览页 CPU 频率/温度）已启用
 grep -q '^CONFIG_PACKAGE_autocore=y' .config || \
   echo "::warning::autocore 未启用（概览页将不显示 CPU 频率/温度）"
+# 已判定不存在/不需要的包：若又被选中说明配置回退
+for p in luci-app-usb-printer p910nd kmod-usb-printer arpbind luci-app-xupnpd \
+         luci-app-umdns uugamebooster luci-app-uugamebooster luci-app-filetransfer wol; do
+  if grep -q "^CONFIG_PACKAGE_${p}=y" .config; then
+    echo "::warning::${p} 仍被选中（该包不存在或本轮已移除）"
+  fi
+done
