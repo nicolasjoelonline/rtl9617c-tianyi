@@ -99,7 +99,7 @@ jobs:
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Free disk, swap and dependencies
         env:
@@ -186,7 +186,7 @@ jobs:
       - name: Restore build cache
         id: cache-restore
         if: ${{ env.IGNORE_CACHE != 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           key: ${{ steps.cache-key.outputs.key }}
           restore-keys: ${{ steps.cache-key.outputs.restore }}
@@ -198,20 +198,11 @@ jobs:
       - name: Restore dl cache
         id: dl-restore
         if: ${{ env.IGNORE_CACHE != 'true' }}
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           key: ${{ steps.cache-key.outputs.dl-key }}
           restore-keys: ${{ steps.cache-key.outputs.dl-restore }}
           path: ${{ env.CACHE_ROOT }}/dl
-
-      - name: Restore build_dir cache
-        id: builddir-restore
-        if: ${{ env.IGNORE_CACHE != 'true' }}
-        uses: actions/cache/restore@v4
-        with:
-          key: ${{ steps.cache-key.outputs.builddir-key }}
-          restore-keys: ${{ steps.cache-key.outputs.builddir-restore }}
-          path: ${{ env.CACHE_ROOT }}/build_dir
 
       - name: Prepare restored cache
         if: ${{ steps.cache-restore.outputs.cache-matched-key != '' }}
@@ -220,15 +211,6 @@ jobs:
           mkdir -p tmp
           echo 1 > tmp/.build
           echo "缓存来源: ${{ steps.cache-restore.outputs.cache-matched-key }}"
-          # 仅当 build_dir 精确命中（源码 commit + 机型 + 配置 hash 全一致）时刷新编译戳；
-          # 部分命中或 miss 时让 make 自行判断，避免配置变化却沿用旧目标文件
-          if [ "${{ steps.builddir-restore.outputs.cache-hit }}" = "true" ]; then
-            echo "build_dir 精确命中：刷新 stamp 时间戳"
-            find build_dir -type f -name '.*built*' -print0 2>/dev/null | xargs -0 -r touch || true
-            find build_dir -type f -name '*.stamp' -print0 2>/dev/null | xargs -0 -r touch || true
-          else
-            echo "build_dir 未精确命中：由 make 依据源码与配置重新判断编译"
-          fi
 
       - name: Update & install feeds
         run: |
@@ -245,6 +227,11 @@ jobs:
           done
           ./scripts/feeds install -a
 
+      - name: Pull plugins (diy-part1.sh)
+        run: |
+          cd "$CACHE_ROOT"
+          bash "$GITHUB_WORKSPACE/scripts/diy-part1.sh"
+
       - name: Index local QModem feed
         run: |
           cd "$CACHE_ROOT"
@@ -258,10 +245,6 @@ jobs:
             echo "::warning::QModem 源码不存在，跳过索引"
           fi
 
-      - name: Pull plugins (diy-part1.sh)
-        run: |
-          cd "$CACHE_ROOT"
-          bash "$GITHUB_WORKSPACE/scripts/diy-part1.sh"
 
       - name: Load configuration
         env:
@@ -336,7 +319,7 @@ jobs:
       - name: Save build cache (right after toolchain)
         if: >-
           ${{ !cancelled() && steps.toolchain.outcome == 'success' && steps.cache-restore.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         continue-on-error: true
         with:
           key: ${{ steps.cache-key.outputs.key }}-early
@@ -357,7 +340,7 @@ jobs:
 
       - name: Save dl cache
         if: ${{ steps.dl-restore.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         continue-on-error: true
         with:
           key: ${{ steps.cache-key.outputs.dl-key }}
@@ -417,7 +400,7 @@ jobs:
 
       - name: Upload build logs on failure
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: build-logs-${{ matrix.key }}-${{ github.run_id }}
           path: build-logs/
@@ -426,7 +409,7 @@ jobs:
       - name: Save build cache
         if: >-
           ${{ !cancelled() && steps.toolchain.outcome == 'success' && steps.cache-restore.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         continue-on-error: true
         with:
           key: ${{ steps.cache-key.outputs.key }}-final
@@ -434,16 +417,6 @@ jobs:
             ${{ env.CACHE_ROOT }}/.ccache
             ${{ env.CACHE_ROOT }}/staging_dir/host*
             ${{ env.CACHE_ROOT }}/staging_dir/tool*
-
-      - name: Save build_dir cache
-        if: >-
-          ${{ !cancelled() && steps.compile.outputs.status == 'success'
-              && steps.builddir-restore.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v4
-        continue-on-error: true
-        with:
-          key: ${{ steps.cache-key.outputs.builddir-key }}
-          path: ${{ env.CACHE_ROOT }}/build_dir
 
       - name: Organize firmware
         id: organize
@@ -476,7 +449,7 @@ jobs:
 
       - name: Upload firmware directory
         if: ${{ steps.organize.outputs.status == 'success' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: rtl9617c-tianyi-${{ matrix.key }}
           path: ${{ env.FIRMWARE }}/
