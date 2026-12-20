@@ -82,7 +82,7 @@ if [ -n "$DETECT_SCRIPT" ]; then
   sed -i "s/option channel '36'/option channel 'auto'/g; s/option channel='36'/option channel='auto'/g" "$DETECT_SCRIPT"
   echo "✅ detect 脚本 5G 默认信道 -> auto ($DETECT_SCRIPT)"
 else
-  echo "::warning::未找到无线 detect 脚本，由 uci-defaults 兜底"
+  echo "ℹ️ 未找到无线 detect 脚本（已在 mac80211.uc 中固定信道，跳过）"
 fi
 
 # 2b. 运行期：首启强制刷 5G 国家码/信道/频宽，保留配置升级也生效
