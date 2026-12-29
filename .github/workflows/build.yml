@@ -245,6 +245,11 @@ jobs:
           done
           ./scripts/feeds install -a
 
+      - name: Pull plugins (diy-part1.sh)
+        run: |
+          cd "$CACHE_ROOT"
+          bash "$GITHUB_WORKSPACE/scripts/diy-part1.sh"
+
       - name: Index local QModem feed
         run: |
           cd "$CACHE_ROOT"
@@ -257,11 +262,6 @@ jobs:
           else
             echo "::warning::QModem 源码不存在，跳过索引"
           fi
-
-      - name: Pull plugins (diy-part1.sh)
-        run: |
-          cd "$CACHE_ROOT"
-          bash "$GITHUB_WORKSPACE/scripts/diy-part1.sh"
 
       - name: Load configuration
         env:
