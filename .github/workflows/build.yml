@@ -255,10 +255,18 @@ jobs:
           cd "$CACHE_ROOT"
           QDIR="package/custom/qmodem-feed"
           if [ -d "$QDIR/application/qmodem" ]; then
-            echo "src-link qmodem-local $(pwd)/$QDIR" >> feeds.conf.default
-            ./scripts/feeds update qmodem-local
-            ./scripts/feeds install -a -p qmodem-local
-            echo "✅ QModem feed 已索引"
+            # feeds 解析对行尾敏感：先去重，再用 printf 保证追加前有换行，
+            # 否则会和原有的最后一行粘在一起，报 "Syntax error in feeds.conf.default"。
+            grep -v '^src-link qmodem-local ' feeds.conf.default > /tmp/feeds.conf.new || true
+            printf '\n%s\n' "src-link qmodem-local $(pwd)/$QDIR" >> /tmp/feeds.conf.new
+            mv /tmp/feeds.conf.new feeds.conf.default
+            echo "feeds.conf.default 内容："
+            nl -ba feeds.conf.default
+            if ./scripts/feeds update qmodem-local && ./scripts/feeds install -a -p qmodem-local; then
+              echo "✅ QModem feed 已索引"
+            else
+              echo "::warning::QModem feed 索引失败，本轮固件将不含 qmodem，继续编译"
+            fi
           else
             echo "::warning::QModem 源码不存在，跳过索引"
           fi
