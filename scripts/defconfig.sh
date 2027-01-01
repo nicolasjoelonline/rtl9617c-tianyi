@@ -131,3 +131,9 @@ for p in luci-app-usb-printer p910nd kmod-usb-printer arpbind luci-app-xupnpd \
     echo "::warning::${p} 仍被选中（该包不存在或本轮已移除）"
   fi
 done
+
+# 确认 MaoFan 主题与仪表盘组件已启用
+for p in luci-theme-maofan luci-app-maofan maofan-data nlbwmon; do
+  grep -q "^CONFIG_PACKAGE_${p}=y" .config || \
+    echo "::warning::MaoFan 组件 ${p} 未启用"
+done

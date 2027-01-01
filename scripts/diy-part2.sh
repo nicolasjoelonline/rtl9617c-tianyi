@@ -61,6 +61,13 @@ EOF
 chmod +x files/etc/uci-defaults/95-language-cn
 echo "✅ uci-defaults 默认语言 -> zh-cn"
 
+# 1b. 语言/主题：固化 /etc/config/luci（默认 MaoFan，预注册全部主题供自由切换）
+mkdir -p files/etc/config
+if [ -f "$GITHUB_WORKSPACE/configs/static/etc/config/luci" ]; then
+  cp -f "$GITHUB_WORKSPACE/configs/static/etc/config/luci" files/etc/config/luci
+  echo "✅ 静态固化 /etc/config/luci（语言 zh-cn + 默认 MaoFan，多主题可切换）"
+fi
+
 # 时区数据库与无线工具（供 LuCI 与运行期能力检测使用）
 if [ -f .config ]; then
   for pkg in zoneinfo-asia iw; do
